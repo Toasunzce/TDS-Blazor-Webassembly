@@ -1,6 +1,12 @@
-﻿@using TdsShared.Contracts
+@using TdsShared.Contracts
 @implements IDisposable
 
+<div class="room-info">
+    Код комнаты: <b>@Game.RoomCode</b>
+    <button @onclick="Leave">Выйти</button>
+</div>
+
+<div class="game-wrap">
 <div @ref="_root" tabindex="0" class="game-root"
      @onkeydown="e => Game.SetKey(e.Code, true)"
      @onkeyup="e => Game.SetKey(e.Code, false)">
@@ -24,11 +30,37 @@
             <circle cx="@Inv(b.X)" cy="@Inv(b.Y)" r="4" fill="white" />
         }
     </svg>
+
+    <div class="leaderboard">
+        <b>Убийства</b>
+        @foreach (var p in Game.Snapshot.Players.OrderByDescending(p => p.Kills).ThenBy(p => p.Name).Take(10))
+        {
+            <div class="@(p.Id == Game.MyId ? "me" : "")">@p.Name: @p.Kills</div>
+        }
+    </div>
+</div>
+
+@* Килл-фид справа от поля, не на нём *@
+<div class="killfeed">
+    @foreach (var line in Game.Snapshot.KillFeed)
+    {
+        <div>@line</div>
+    }
+</div>
 </div>
 
 @code {
-    [Parameter, EditorRequired] 
+    [Parameter, EditorRequired]
     public GameConnection Game { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnLeave { get; set; }
+
+    private async Task Leave()
+    {
+        await Game.LeaveRoomAsync();
+        await OnLeave.InvokeAsync();
+    }
 
     private ElementReference _root;
     private PeriodicTimer? _renderTimer;
@@ -36,8 +68,7 @@
 
     protected override void OnInitialized()
     {
-        // Redraws locally at ~60fps regardless of when network snapshots arrive;
-        // this is what actually smooths out the motion between updates.
+        // Перерисовка ~60 раз в секунду + отправка ввода на сервер
         _cts = new CancellationTokenSource();
         _renderTimer = new PeriodicTimer(TimeSpan.FromMilliseconds(16));
         _ = RenderLoop(_cts.Token);
@@ -48,7 +79,10 @@
         try
         {
             while (await _renderTimer!.WaitForNextTickAsync(ct))
+            {
+                await Game.FlushInput();
                 await InvokeAsync(StateHasChanged);
+            }
         }
         catch (OperationCanceledException) { }
     }
