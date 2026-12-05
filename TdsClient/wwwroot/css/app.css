@@ -10,6 +10,76 @@
     z-index: 1000;
 }
 
+body {
+    margin: 0;
+    background: #1e1e1e;
+    color: #eee;
+    font-family: sans-serif;
+}
+
+/* всё по центру экрана */
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 260px;
+    text-align: center;
+}
+
+.menu input, .menu button {
+    padding: 8px;
+    font-size: 16px;
+}
+
+.room-info button {
+    margin-left: 12px;
+    padding: 4px 10px;
+}
+
+.room-info {
+    margin-bottom: 8px;
+    font-size: 20px;
+}
+
+/* обёртка, чтобы поле оставалось по центру, а килл-фид был сбоку от него */
+.game-wrap {
+    position: relative;
+}
+
+.killfeed {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    margin-left: 12px;
+    width: 220px;
+    color: white;
+    font-size: 14px;
+}
+
+.leaderboard {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    min-width: 120px;
+    padding: 6px 10px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+    .leaderboard .me {
+        color: #ffd54f;
+    }
+
 .status-info {
     font-family: sans-serif;
     padding: 1rem;
@@ -22,6 +92,7 @@
 }
 
 .game-root {
+    position: relative;
     outline: none;
     width: 800px;
     user-select: none;

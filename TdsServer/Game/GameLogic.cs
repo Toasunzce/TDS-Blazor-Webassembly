@@ -1,4 +1,4 @@
-﻿using TdsShared.Contracts;
+using TdsShared.Contracts;
 
 namespace TdsServer.Game;
 
@@ -11,6 +11,8 @@ public class GameLogic
     class Player
     {
         public string Id = "";
+        public string Name = "";
+        public int Kills;
         public float X, Y;
         public float Angle, RespawnIn;
         public bool Alive = true;
@@ -28,12 +30,18 @@ public class GameLogic
     readonly Dictionary<string, Player> _players = new();
     readonly List<Bullet> _bullets = new();
     readonly Random _rnd = new();
+    readonly List<string> _killFeed = new(); // последние убийства
 
-    public void AddPlayer(string id)
+    public int PlayerCount
+    {
+        get { lock (_lock) return _players.Count; }
+    }
+
+    public void AddPlayer(string id, string name)
     {
         lock (_lock)
         {
-            var p = new Player { Id = id };
+            var p = new Player { Id = id, Name = name };
             Spawn(p);
             _players[id] = p;
         }
@@ -116,6 +124,12 @@ public class GameLogic
                     {
                         p.Alive = false;
                         p.RespawnIn = RespawnSeconds;
+                        if (_players.TryGetValue(b.OwnerId, out var killer))
+                        {
+                            killer.Kills++;
+                            _killFeed.Add($"{killer.Name} убил {p.Name}");
+                            if (_killFeed.Count > 5) _killFeed.RemoveAt(0);
+                        }
                         return true;
                     }
                 }
@@ -133,12 +147,15 @@ public class GameLogic
                 Players = _players.Values.Select(p => new PlayerState
                 {
                     Id = p.Id,
+                    Name = p.Name,
+                    Kills = p.Kills,
                     X = p.X,
                     Y = p.Y,
                     Angle = p.Angle,
                     Alive = p.Alive
                 }).ToList(),
-                Bullets = _bullets.Select(b => new BulletState { X = b.X, Y = b.Y }).ToList()
+                Bullets = _bullets.Select(b => new BulletState { X = b.X, Y = b.Y }).ToList(),
+                KillFeed = _killFeed.ToList()
             };
         }
     }
