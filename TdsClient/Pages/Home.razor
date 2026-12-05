@@ -1,0 +1,37 @@
+﻿@page "/"
+@implements IAsyncDisposable
+
+@if (_error is not null)
+{
+    <p class="status-error">Could not connect to the server: @_error</p>
+}
+else if (_game is null)
+{
+    <p class="status-info">Connecting...</p>
+}
+else
+{
+    <GameBoard Game="_game" />
+}
+
+@code {
+    // Must match the https port from TdsServer/Properties/launchSettings.json
+    private const string HubUrl = "https://localhost:7215/gamehub";
+
+    private GameConnection? _game;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var game = new GameConnection(HubUrl);
+        if (await game.StartAsync())
+            _game = game;
+        else
+            _error = game.ConnectionError;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_game is not null) await _game.DisposeAsync();
+    }
+}

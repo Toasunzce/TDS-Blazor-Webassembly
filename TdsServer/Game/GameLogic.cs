@@ -1,0 +1,144 @@
+﻿using TdsShared.Contracts;
+
+namespace TdsServer.Game;
+
+public class GameLogic
+{
+    public const float Width = 800, Height = 600;
+    const float PlayerRadius = 15, BulletRadius = 4;
+    const float PlayerSpeed = 200, BulletSpeed = 600, RespawnSeconds = 2;
+
+    class Player
+    {
+        public string Id = "";
+        public float X, Y, Angle, RespawnIn;
+        public bool Alive = true;
+        public InputState Input = new();
+    }
+
+    class Bullet
+    {
+        public string OwnerId = "";
+        public float X, Y, Vx, Vy;
+    }
+
+    readonly object _lock = new();
+    readonly Dictionary<string, Player> _players = new();
+    readonly List<Bullet> _bullets = new();
+    readonly Random _rnd = new();
+
+    public void AddPlayer(string id)
+    {
+        lock (_lock)
+        {
+            var p = new Player { Id = id };
+            Spawn(p);
+            _players[id] = p;
+        }
+    }
+
+    public void RemovePlayer(string id)
+    {
+        lock (_lock) _players.Remove(id);
+    }
+
+    public void SetInput(string id, InputState input)
+    {
+        lock (_lock)
+        {
+            if (_players.TryGetValue(id, out var p)) p.Input = input;
+        }
+    }
+
+    public void Shoot(string id)
+    {
+        lock (_lock)
+        {
+            if (!_players.TryGetValue(id, out var p) || !p.Alive) return;
+            float dx = MathF.Cos(p.Angle), dy = MathF.Sin(p.Angle);
+            _bullets.Add(new Bullet
+            {
+                OwnerId = id,
+                X = p.X + dx * (PlayerRadius + 5),
+                Y = p.Y + dy * (PlayerRadius + 5),
+                Vx = dx * BulletSpeed,
+                Vy = dy * BulletSpeed
+            });
+        }
+    }
+
+    public void Tick(float dt)
+    {
+        lock (_lock)
+        {
+            foreach (var p in _players.Values)
+            {
+                if (!p.Alive)
+                {
+                    p.RespawnIn -= dt;
+                    if (p.RespawnIn <= 0) Spawn(p);
+                    continue;
+                }
+
+                float mx = (p.Input.Right ? 1 : 0) - (p.Input.Left ? 1 : 0);
+                float my = (p.Input.Down ? 1 : 0) - (p.Input.Up ? 1 : 0);
+                float len = MathF.Sqrt(mx * mx + my * my);
+                if (len > 0)
+                {
+                    p.X += mx / len * PlayerSpeed * dt;
+                    p.Y += my / len * PlayerSpeed * dt;
+                }
+                p.X = Math.Clamp(p.X, PlayerRadius, Width - PlayerRadius);
+                p.Y = Math.Clamp(p.Y, PlayerRadius, Height - PlayerRadius);
+                p.Angle = MathF.Atan2(p.Input.AimY - p.Y, p.Input.AimX - p.X);
+            }
+
+            _bullets.RemoveAll(b =>
+            {
+                b.X += b.Vx * dt;
+                b.Y += b.Vy * dt;
+                if (b.X < 0 || b.X > Width || b.Y < 0 || b.Y > Height) return true;
+
+                foreach (var p in _players.Values)
+                {
+                    if (!p.Alive || p.Id == b.OwnerId) continue;
+                    float dx = p.X - b.X, dy = p.Y - b.Y;
+                    float r = PlayerRadius + BulletRadius;
+                    if (dx * dx + dy * dy < r * r)
+                    {
+                        p.Alive = false;
+                        p.RespawnIn = RespawnSeconds;
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
+    }
+
+    public GameSnapshot GetSnapshot()
+    {
+        lock (_lock)
+        {
+            return new GameSnapshot
+            {
+                Players = _players.Values.Select(p => new PlayerState
+                {
+                    Id = p.Id,
+                    X = p.X,
+                    Y = p.Y,
+                    Angle = p.Angle,
+                    Alive = p.Alive
+                }).ToList(),
+                Bullets = _bullets.Select(b => new BulletState { X = b.X, Y = b.Y }).ToList()
+            };
+        }
+    }
+
+    void Spawn(Player p)
+    {
+        p.X = _rnd.Next(50, (int)Width - 50);
+        p.Y = _rnd.Next(50, (int)Height - 50);
+        p.Alive = true;
+    }
+}

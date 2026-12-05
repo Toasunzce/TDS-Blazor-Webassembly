@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="TdsClient/TdsClient.csproj">
+    <BuildDependency Project="TdsServer/TdsServer.csproj" />
+  </Project>
+  <Project Path="TdsServer/TdsServer.csproj" />
+  <Project Path="TdsShared/TdsShared.csproj" />
+</Solution>
