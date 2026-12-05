@@ -1,4 +1,4 @@
-﻿namespace TdsShared.Contracts;
+namespace TdsShared.Contracts;
 
 public class InputState
 {

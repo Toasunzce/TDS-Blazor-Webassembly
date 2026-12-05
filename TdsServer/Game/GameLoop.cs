@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR;
 using TdsServer.Hubs;
 using TdsShared.Contracts;
 
@@ -6,12 +6,12 @@ namespace TdsServer.Game;
 
 public class GameLoop : BackgroundService
 {
-    private readonly GameLogic _game;
+    private readonly GameManager _manager;
     private readonly IHubContext<GameHub, IGameClient> _hub;
 
-    public GameLoop(GameLogic game, IHubContext<GameHub, IGameClient> hub)
+    public GameLoop(GameManager manager, IHubContext<GameHub, IGameClient> hub)
     {
-        _game = game;
+        _manager = manager;
         _hub = hub;
     }
 
@@ -20,8 +20,12 @@ public class GameLoop : BackgroundService
         var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(16));
         while (await timer.WaitForNextTickAsync(ct))
         {
-            _game.Tick(1f / 60f);
-            await _hub.Clients.All.Snapshot(_game.GetSnapshot());
+            foreach (var (code, game) in _manager.GetRooms())
+            {
+                game.Tick(1f / 60f);
+                // отправляем снимок только игрокам этой комнаты (Group)
+                await _hub.Clients.Group(code).Snapshot(game.GetSnapshot());
+            }
         }
     }
 }

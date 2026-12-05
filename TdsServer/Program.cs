@@ -4,7 +4,7 @@ using TdsServer.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSignalR();
-builder.Services.AddSingleton<GameLogic>();
+builder.Services.AddSingleton<GameManager>();
 builder.Services.AddHostedService<GameLoop>();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .SetIsOriginAllowed(_ => true)

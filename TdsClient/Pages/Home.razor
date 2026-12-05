@@ -1,34 +1,97 @@
-﻿@page "/"
+@page "/"
+@inject NavigationManager Nav
 @implements IAsyncDisposable
 
 @if (_error is not null)
 {
-    <p class="status-error">Could not connect to the server: @_error</p>
+    <p class="status-error">Не удалось подключиться к серверу: @_error</p>
 }
 else if (_game is null)
 {
-    <p class="status-info">Connecting...</p>
+    <p class="status-info">Подключение...</p>
+}
+else if (_inGame)
+{
+    <GameBoard Game="_game" OnLeave="LeftRoom" />
+}
+else if (_mode is null)
+{
+    <div class="menu">
+        <h2>TDS</h2>
+        <button @onclick='() => _mode = "connect"'>Подключиться</button>
+        <button @onclick='() => _mode = "create"'>Создать комнату</button>
+    </div>
 }
 else
-{   
-    <GameBoard Game="_game" />
+{
+    <div class="menu">
+        <h2>@(_mode == "connect" ? "Подключение" : "Новая комната")</h2>
+
+        @if (_mode == "connect")
+        {
+            <input @bind="_code" @bind:event="oninput" maxlength="4" placeholder="Код комнаты (4 буквы)" />
+        }
+        <input @bind="_name" @bind:event="oninput" maxlength="16" placeholder="Ваше имя" />
+
+        <button @onclick="Submit" disabled="@_busy">OK</button>
+        <button @onclick="Back" disabled="@_busy">Назад</button>
+        <p class="status-error">@_message</p>
+    </div>
 }
 
 @code {
-    // Must match the https port from TdsServer/Properties/launchSettings.json
-    // private const string HubUrl = "http://10.221.46.137:7124/gamehub";
-    private const string HubUrl = "http://localhost:7124/gamehub";
-
     private GameConnection? _game;
     private string? _error;
 
+    private string? _mode;      // null - главное меню, "connect" или "create"
+    private string _code = "";
+    private string _name = "";
+    private string _message = "";
+    private bool _busy;
+    private bool _inGame;
+
     protected override async Task OnInitializedAsync()
     {
-        var game = new GameConnection(HubUrl);
+        // Сервер на порту 7124 того же хоста, с которого открыт клиент
+        var host = new Uri(Nav.BaseUri).Host;
+        var game = new GameConnection($"http://{host}:7124/gamehub");
+
         if (await game.StartAsync())
             _game = game;
         else
             _error = game.ConnectionError;
+    }
+
+    private async Task Submit()
+    {
+        if (_name.Trim().Length == 0) { _message = "Введите имя"; return; }
+        if (_mode == "connect" && _code.Trim().Length != 4) { _message = "Код состоит из 4 букв"; return; }
+
+        _busy = true;
+        _message = "";
+
+        bool ok;
+        if (_mode == "create")
+            ok = await _game!.CreateRoomAsync(_name.Trim());
+        else
+            ok = await _game!.JoinRoomAsync(_code, _name.Trim());
+
+        _busy = false;
+
+        if (ok) _inGame = true;
+        else _message = "Комната не найдена";
+    }
+
+    private void LeftRoom()
+    {
+        _inGame = false;
+        _mode = null;
+    }
+
+    private void Back()
+    {
+        _mode = null;
+        _message = "";
     }
 
     public async ValueTask DisposeAsync()
