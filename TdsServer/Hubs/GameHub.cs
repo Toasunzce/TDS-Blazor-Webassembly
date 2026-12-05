@@ -12,11 +12,10 @@ public class GameHub : Hub<IGameClient>
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
-        _manager.Leave(Context.ConnectionId); // из группы SignalR удалит сам
+        _manager.Leave(Context.ConnectionId);
         return base.OnDisconnectedAsync(exception);
     }
-
-    // Создать комнату. Возвращает код комнаты
+    
     public async Task<string?> CreateRoom(string name)
     {
         var code = _manager.CreateRoom(Context.ConnectionId, CleanName(name));
@@ -24,7 +23,6 @@ public class GameHub : Hub<IGameClient>
         return code;
     }
 
-    // Подключиться к комнате по коду. Возвращает true, если получилось
     public async Task<bool> JoinRoom(string code, string name)
     {
         code = (code ?? "").Trim().ToUpper();
@@ -34,7 +32,6 @@ public class GameHub : Hub<IGameClient>
         return true;
     }
 
-    // Выйти из комнаты (соединение остаётся, можно создать/войти в другую)
     public async Task LeaveRoom()
     {
         var code = _manager.Leave(Context.ConnectionId);

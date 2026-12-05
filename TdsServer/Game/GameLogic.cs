@@ -33,7 +33,7 @@ public class GameLogic
     readonly Dictionary<string, Player> _players = new();
     readonly List<Bullet> _bullets = new();
     readonly Random _rnd = new();
-    readonly List<string> _killFeed = new(); // последние убийства
+    readonly List<string> _killFeed = new();
 
     public int PlayerCount
     {
@@ -135,7 +135,7 @@ public class GameLogic
                             if (_players.TryGetValue(b.OwnerId, out var killer))
                             {
                                 killer.Kills++;
-                                _killFeed.Add($"{killer.Name} убил {p.Name}");
+                                _killFeed.Add($"{killer.Name} killed {p.Name}");
                                 if (_killFeed.Count > 5) _killFeed.RemoveAt(0);
                             }
                         }
@@ -178,7 +178,3 @@ public class GameLogic
         p.Health = MaxHealth;
     }
 }
-
-
-
-// при спавне нового игрока давать ему max health

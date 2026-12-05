@@ -18,23 +18,23 @@ else if (_mode is null)
 {
     <div class="menu">
         <h2>TDS</h2>
-        <button @onclick='() => _mode = "connect"'>Подключиться</button>
-        <button @onclick='() => _mode = "create"'>Создать комнату</button>
+        <button @onclick='() => _mode = "connect"'>Join</button>
+        <button @onclick='() => _mode = "create"'>Host a room</button>
     </div>
 }
 else
 {
     <div class="menu">
-        <h2>@(_mode == "connect" ? "Подключение" : "Новая комната")</h2>
+        <h2>@(_mode == "connect" ? "Connection" : "New room")</h2>
 
         @if (_mode == "connect")
         {
-            <input @bind="_code" @bind:event="oninput" maxlength="4" placeholder="Код комнаты (4 буквы)" />
+            <input @bind="_code" @bind:event="oninput" maxlength="4" placeholder="Room code" />
         }
-        <input @bind="_name" @bind:event="oninput" maxlength="16" placeholder="Ваше имя" />
+        <input @bind="_name" @bind:event="oninput" maxlength="16" placeholder="Your name" />
 
-        <button @onclick="Submit" disabled="@_busy">OK</button>
-        <button @onclick="Back" disabled="@_busy">Назад</button>
+        <button @onclick="Submit" disabled="@_busy">Ok</button>
+        <button @onclick="Back" disabled="@_busy">Back</button>
         <p class="status-error">@_message</p>
     </div>
 }
@@ -43,7 +43,7 @@ else
     private GameConnection? _game;
     private string? _error;
 
-    private string? _mode;      // null - главное меню, "connect" или "create"
+    private string? _mode; 
     private string _code = "";
     private string _name = "";
     private string _message = "";
@@ -52,7 +52,6 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        // Сервер на порту 7124 того же хоста, с которого открыт клиент
         var host = new Uri(Nav.BaseUri).Host;
         var game = new GameConnection($"http://{host}:7124/gamehub");
 
@@ -64,8 +63,8 @@ else
 
     private async Task Submit()
     {
-        if (_name.Trim().Length == 0) { _message = "Введите имя"; return; }
-        if (_mode == "connect" && _code.Trim().Length != 4) { _message = "Код состоит из 4 букв"; return; }
+        if (_name.Trim().Length == 0) { _message = "Enter name"; return; }
+        if (_mode == "connect" && _code.Trim().Length != 4) { _message = "Code is 4 symbols"; return; }
 
         _busy = true;
         _message = "";
@@ -79,7 +78,7 @@ else
         _busy = false;
 
         if (ok) _inGame = true;
-        else _message = "Комната не найдена";
+        else _message = "Room didnt found";
     }
 
     private void LeftRoom()

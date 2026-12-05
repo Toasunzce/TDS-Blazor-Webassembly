@@ -2,8 +2,8 @@
 @implements IDisposable
 
 <div class="room-info">
-    Код комнаты: <b>@Game.RoomCode</b>
-    <button @onclick="Leave">Выйти</button>
+    Room code: <b>@Game.RoomCode</b>
+    <button @onclick="Leave">Leave</button>
 </div>
 
 <div class="game-wrap">
@@ -32,7 +32,7 @@
     </svg>
 
     <div class="leaderboard">
-        <b>Убийства</b>
+        <b>Kills</b>
         @foreach (var p in Game.Snapshot.Players.OrderByDescending(p => p.Kills).ThenBy(p => p.Name).Take(10))
         {
             <div class="@(p.Id == Game.MyId ? "me" : "")">@p.Name: @p.Kills</div>
@@ -40,7 +40,6 @@
     </div>
 </div>
 
-@* Килл-фид справа от поля, не на нём *@
 <div class="killfeed">
     @foreach (var line in Game.Snapshot.KillFeed)
     {
@@ -68,7 +67,6 @@
 
     protected override void OnInitialized()
     {
-        // Перерисовка ~60 раз в секунду + отправка ввода на сервер
         _cts = new CancellationTokenSource();
         _renderTimer = new PeriodicTimer(TimeSpan.FromMilliseconds(16));
         _ = RenderLoop(_cts.Token);

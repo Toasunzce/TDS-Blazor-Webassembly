@@ -1,14 +1,12 @@
 namespace TdsServer.Game;
 
-// Хранит все комнаты: код комнаты -> игра
 public class GameManager
 {
     readonly object _lock = new();
     readonly Dictionary<string, GameLogic> _rooms = new();
-    readonly Dictionary<string, string> _playerRoom = new(); // connectionId -> код комнаты
+    readonly Dictionary<string, string> _playerRoom = new();
     readonly Random _rnd = new();
 
-    // Создаёт комнату и добавляет в неё игрока. Возвращает код (или null, если игрок уже в комнате)
     public string? CreateRoom(string connectionId, string name)
     {
         lock (_lock)
@@ -42,7 +40,6 @@ public class GameManager
         }
     }
 
-    // Убирает игрока из комнаты. Возвращает код комнаты (или null, если игрок не был в комнате)
     public string? Leave(string connectionId)
     {
         lock (_lock)
@@ -51,7 +48,7 @@ public class GameManager
 
             var game = _rooms[code];
             game.RemovePlayer(connectionId);
-            if (game.PlayerCount == 0) _rooms.Remove(code); // пустую комнату удаляем
+            if (game.PlayerCount == 0) _rooms.Remove(code);
             return code;
         }
     }

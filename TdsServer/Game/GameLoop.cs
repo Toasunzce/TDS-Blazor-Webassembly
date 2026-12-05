@@ -23,7 +23,6 @@ public class GameLoop : BackgroundService
             foreach (var (code, game) in _manager.GetRooms())
             {
                 game.Tick(1f / 60f);
-                // отправляем снимок только игрокам этой комнаты (Group)
                 await _hub.Clients.Group(code).Snapshot(game.GetSnapshot());
             }
         }

@@ -17,8 +17,6 @@ public class GameConnection : IAsyncDisposable
 
     private DateTime _snapshotTime = DateTime.UtcNow;
     private DateTime _previousSnapshotTime = DateTime.UtcNow;
-
-    // Ввод отправляем не на каждое событие мыши/клавиатуры, а не чаще чем раз в 33 мс
     private bool _inputChanged;
     private DateTime _lastInputSent = DateTime.MinValue;
 
@@ -52,14 +50,12 @@ public class GameConnection : IAsyncDisposable
         }
     }
 
-    // Создать комнату, в RoomCode попадёт сгенерированный код
     public async Task<bool> CreateRoomAsync(string name)
     {
         RoomCode = await _hub.InvokeAsync<string?>("CreateRoom", name);
         return RoomCode != null;
     }
 
-    // Подключиться к комнате по коду
     public async Task<bool> JoinRoomAsync(string code, string name)
     {
         code = code.Trim().ToUpper();
@@ -68,7 +64,6 @@ public class GameConnection : IAsyncDisposable
         return ok;
     }
 
-    // Выйти из комнаты и очистить состояние игры
     public async Task LeaveRoomAsync()
     {
         await _hub.InvokeAsync("LeaveRoom");
@@ -99,9 +94,6 @@ public class GameConnection : IAsyncDisposable
     public Task Shoot() =>
         _hub.State == HubConnectionState.Connected ? _hub.SendAsync("Shoot") : Task.CompletedTask;
 
-    // Вызывается из игрового цикла: отправляет ввод, если он изменился.
-    // Отправки идут строго по очереди, поэтому очередь сообщений не копится
-    // (из-за этого на медленном соединении ломалось вращение).
     public async Task FlushInput()
     {
         if (!_inputChanged || _hub.State != HubConnectionState.Connected) return;
