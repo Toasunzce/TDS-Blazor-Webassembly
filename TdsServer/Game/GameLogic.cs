@@ -6,12 +6,13 @@ public class GameLogic
 {
     public const float Width = 800, Height = 600;
     const float PlayerRadius = 15, BulletRadius = 4;
-    const float PlayerSpeed = 200, BulletSpeed = 600, RespawnSeconds = 2;
+    const float PlayerSpeed = 200, BulletSpeed = 800, RespawnSeconds = 2;
 
     class Player
     {
         public string Id = "";
-        public float X, Y, Angle, RespawnIn;
+        public float X, Y;
+        public float Angle, RespawnIn;
         public bool Alive = true;
         public InputState Input = new();
     }
@@ -19,7 +20,8 @@ public class GameLogic
     class Bullet
     {
         public string OwnerId = "";
-        public float X, Y, Vx, Vy;
+        public float X, Y;
+        public float Vx, Vy;
     }
 
     readonly object _lock = new();
@@ -39,7 +41,10 @@ public class GameLogic
 
     public void RemovePlayer(string id)
     {
-        lock (_lock) _players.Remove(id);
+        lock (_lock)
+        {
+            _players.Remove(id);
+        }
     }
 
     public void SetInput(string id, InputState input)
@@ -55,7 +60,10 @@ public class GameLogic
         lock (_lock)
         {
             if (!_players.TryGetValue(id, out var p) || !p.Alive) return;
-            float dx = MathF.Cos(p.Angle), dy = MathF.Sin(p.Angle);
+
+            float dx = MathF.Cos(p.Angle);
+            float dy = MathF.Sin(p.Angle);
+
             _bullets.Add(new Bullet
             {
                 OwnerId = id,

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.SignalR.Client;
+﻿using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
 using TdsShared.Contracts;
 
 namespace TdsClient.Game;
@@ -9,16 +10,27 @@ public class GameConnection : IAsyncDisposable
     private readonly InputState _input = new();
 
     public GameSnapshot Snapshot { get; private set; } = new();
+    public GameSnapshot PreviousSnapshot { get; private set; } = new();
     public string? MyId => _hub.ConnectionId;
     public string? ConnectionError { get; private set; }
     public event Action? Updated;
 
+    private DateTime _snapshotTime = DateTime.UtcNow;
+    private DateTime _previousSnapshotTime = DateTime.UtcNow;
+
     public GameConnection(string url)
     {
-        _hub = new HubConnectionBuilder().WithUrl(url).WithAutomaticReconnect().Build();
+        _hub = new HubConnectionBuilder()
+            .WithUrl(url, options => options.Transports = HttpTransportType.WebSockets)
+            .WithAutomaticReconnect()
+            .Build();
+
         _hub.On<GameSnapshot>(nameof(IGameClient.Snapshot), s =>
         {
+            PreviousSnapshot = Snapshot;
+            _previousSnapshotTime = _snapshotTime;
             Snapshot = s;
+            _snapshotTime = DateTime.UtcNow;
             Updated?.Invoke();
         });
     }
@@ -62,6 +74,28 @@ public class GameConnection : IAsyncDisposable
 
     private Task SendInput() =>
         _hub.State == HubConnectionState.Connected ? _hub.SendAsync("SendInput", _input) : Task.CompletedTask;
+
+
+    public (float X, float Y, float Angle) Interpolate(PlayerState current)
+    {
+        var previous = PreviousSnapshot.Players.FirstOrDefault(p => p.Id == current.Id);
+        var span = (_snapshotTime - _previousSnapshotTime).TotalSeconds;
+
+        if (previous is null || !previous.Alive || span <= 0)
+            return (current.X, current.Y, current.Angle);
+
+        var t = (float)Math.Clamp((DateTime.UtcNow - _snapshotTime).TotalSeconds / span, 0, 1);
+
+        float x = previous.X + (current.X - previous.X) * t;
+        float y = previous.Y + (current.Y - previous.Y) * t;
+
+        float diff = current.Angle - previous.Angle;
+        while (diff > MathF.PI) diff -= 2 * MathF.PI;
+        while (diff < -MathF.PI) diff += 2 * MathF.PI;
+        float angle = previous.Angle + diff * t;
+
+        return (x, y, angle);
+    }
 
     public ValueTask DisposeAsync() => _hub.DisposeAsync();
 }

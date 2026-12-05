@@ -17,10 +17,10 @@ public class GameLoop : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(33));
+        var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(16));
         while (await timer.WaitForNextTickAsync(ct))
         {
-            _game.Tick(0.033f);
+            _game.Tick(1f / 60f);
             await _hub.Clients.All.Snapshot(_game.GetSnapshot());
         }
     }
