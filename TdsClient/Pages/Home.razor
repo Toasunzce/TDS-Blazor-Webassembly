@@ -10,13 +10,13 @@ else if (_game is null)
     <p class="status-info">Connecting...</p>
 }
 else
-{
+{   
     <GameBoard Game="_game" />
 }
 
 @code {
     // Must match the https port from TdsServer/Properties/launchSettings.json
-    private const string HubUrl = "https://localhost:7215/gamehub";
+    private const string HubUrl = "http://10.221.46.137:7124/gamehub";
 
     private GameConnection? _game;
     private string? _error;
