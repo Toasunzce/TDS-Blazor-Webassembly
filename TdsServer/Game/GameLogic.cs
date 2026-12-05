@@ -6,7 +6,9 @@ public class GameLogic
 {
     public const float Width = 800, Height = 600;
     const float PlayerRadius = 15, BulletRadius = 4;
+    const short MaxHealth = 3;
     const float PlayerSpeed = 200, BulletSpeed = 800, RespawnSeconds = 2;
+    const short BulletDamage = 1;
 
     class Player
     {
@@ -14,6 +16,7 @@ public class GameLogic
         public float X, Y;
         public float Angle, RespawnIn;
         public bool Alive = true;
+        public short Health = MaxHealth;
         public InputState Input = new();
     }
 
@@ -114,8 +117,13 @@ public class GameLogic
                     float r = PlayerRadius + BulletRadius;
                     if (dx * dx + dy * dy < r * r)
                     {
-                        p.Alive = false;
-                        p.RespawnIn = RespawnSeconds;
+                        p.Health -= BulletDamage;
+                        if (p.Health <= 0)
+                        {
+                            p.Health = 0;
+                            p.Alive = false;
+                            p.RespawnIn = RespawnSeconds;
+                        }
                         return true;
                     }
                 }
@@ -136,7 +144,8 @@ public class GameLogic
                     X = p.X,
                     Y = p.Y,
                     Angle = p.Angle,
-                    Alive = p.Alive
+                    Alive = p.Alive,
+                    Health = p.Health,
                 }).ToList(),
                 Bullets = _bullets.Select(b => new BulletState { X = b.X, Y = b.Y }).ToList()
             };
@@ -148,5 +157,10 @@ public class GameLogic
         p.X = _rnd.Next(50, (int)Width - 50);
         p.Y = _rnd.Next(50, (int)Height - 50);
         p.Alive = true;
+        p.Health = MaxHealth;
     }
 }
+
+
+
+// при спавне нового игрока давать ему max health
