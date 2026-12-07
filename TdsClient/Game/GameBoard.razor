@@ -15,6 +15,17 @@
          @onmousedown="e => Game.Shoot()">
         <rect width="800" height="600" fill="#8a2f2f" />
 
+        @foreach (var w in Game.Snapshot.Walls)
+        {
+            <rect x="@Inv(w.X)"
+                  y="@Inv(w.Y)"
+                  width="@Inv(w.Width)"
+                  height="@Inv(w.Height)"
+                  fill="#4a4e69"
+                  stroke="#22223b"
+                  stroke-width="2" />
+        }
+
         @foreach (var p in Game.Snapshot.Players.Where(p => p.Alive))
         {
             var (x, y, angle) = Game.Interpolate(p);
